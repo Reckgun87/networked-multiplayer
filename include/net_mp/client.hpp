@@ -161,6 +161,12 @@ private:
     std::chrono::steady_clock::time_point last_input_send_;
     std::chrono::steady_clock::time_point last_heartbeat_;
     std::chrono::duration<double> input_interval_;
+    StateSnapshot last_snapshot_;
+    StateSnapshot current_snapshot_;
+    f32 interpolation_alpha_ = 0.0f;
+    
+    // Outgoing message sequencing
+    u32 send_sequence_ = 1;
     
     // Callbacks
     StateCallback state_callback_;

@@ -3,6 +3,7 @@
 #include "connection.hpp"
 #include "entity.hpp"
 #include "state_sync.hpp"
+#include "client.hpp" // For PlayerState, InputSnapshot
 #include <cstdint>
 #include <unordered_map>
 #include <vector>
@@ -15,6 +16,15 @@
 
 namespace net_mp {
 
+enum class PlayerState {
+    Connecting,
+    Authenticating,
+    Loading,
+    Playing,
+    Spectating,
+    Disconnected
+};
+
 // Player session
 struct Player {
     u32 id;
@@ -24,15 +34,6 @@ struct Player {
     PlayerState state = PlayerState::Connecting;
     std::chrono::steady_clock::time_point last_input;
     InputSnapshot last_known_input;
-};
-
-enum class PlayerState {
-    Connecting,
-    Authenticating,
-    Loading,
-    Playing,
-    Spectating,
-    Disconnected
 };
 
 // Server configuration
@@ -46,21 +47,7 @@ struct ServerConfig {
     bool authoritative = true; // Server-authoritative simulation
 };
 
-// Game event for server-side logic
-struct GameEvent {
-    enum Type {
-        PlayerJoin,
-        PlayerLeave,
-        PlayerSpawn,
-        PlayerDeath,
-        ScoreChange,
-        ChatMessage,
-        Custom
-    } type;
-    u32 player_id = 0;
-    u32 entity_id = 0;
-    ByteBuffer data;
-};
+// GameEvent is defined in connection.hpp
 
 // Server main class
 class GameServer {
@@ -93,7 +80,7 @@ public:
     std::vector<u32> get_active_players() const;
     
     // Entity management
-    EntityHandle spawn_entity(const EntityTemplate& tmpl, u32 owner = 0);
+    EntityHandle spawn_entity(const EntityManager::EntityTemplate& tmpl, u32 owner = 0);
     void destroy_entity(EntityHandle handle);
     
     // Broadcast to all players
@@ -135,7 +122,7 @@ private:
     std::unique_ptr<ReliableConnection> connection_;
     
     // Players
-    std::mutex players_mutex_;
+    mutable std::mutex players_mutex_;
     std::unordered_map<u32, Player> players_;
     u32 next_player_id_ = 1;
     
@@ -156,6 +143,9 @@ private:
     
     std::atomic<bool> running_{false};
     std::thread server_thread_;
+    
+    // Sequencing for outgoing messages
+    u32 send_sequence_ = 1;
 };
 
 // Dedicated server entry point

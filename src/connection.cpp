@@ -171,7 +171,9 @@ bool ReliableConnection::connect(const std::string& host, u16 port) {
     
     // Send connect message
     Message msg(MsgType::Connect, send_sequence_++);
-    if (!transport_->send(msg.cdata(), msg.total_size())) {
+    ByteBuffer buf;
+    msg.serialize(buf);
+    if (!transport_->send(buf.cdata(), buf.size())) {
         state_.store(ConnectionState::Disconnected);
         return false;
     }

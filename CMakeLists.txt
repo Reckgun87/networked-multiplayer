@@ -9,11 +9,18 @@ if(NOT CMAKE_BUILD_TYPE)
     set(CMAKE_BUILD_TYPE Release)
 endif()
 
+option(NET_MP_SANITIZE "Build with AddressSanitizer and UndefinedBehaviorSanitizer" OFF)
+
 if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
-    set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -O3 -march=native -mtune=native -flto -pthread")
-    set(CMAKE_CXX_FLAGS_RELEASE "${CMAKE_CXX_FLAGS_RELEASE} -DNDEBUG")
+    if(NET_MP_SANITIZE)
+        set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -O1 -g -pthread -Wall -Wextra -Wpedantic -fsanitize=address,undefined -fno-omit-frame-pointer")
+    else()
+        set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -O3 -march=native -mtune=native -flto -pthread -Wall -Wextra -Wpedantic")
+    endif()
+    # Tests rely on assert(); do not add -DNDEBUG in Release builds.
+    set(CMAKE_CXX_FLAGS_RELEASE "-O3")
 elseif(MSVC)
-    set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} /O2 /arch:AVX2 /GL /MT")
+    set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} /O2 /arch:AVX2 /GL /MT /W4")
 endif()
 
 find_package(benchmark REQUIRED)
@@ -53,13 +60,13 @@ add_executable(net_benchmark
 
 target_link_libraries(net_benchmark net_multiplayer benchmark::benchmark_main Threads::Threads)
 
-add_executable(net_tests
-    test/serialization_test.cpp
-    test/connection_test.cpp
-    test/state_sync_test.cpp
-)
+enable_testing()
 
-target_link_libraries(net_tests net_multiplayer Threads::Threads)
+foreach(test_name serialization_test connection_test state_sync_test)
+    add_executable(${test_name} test/${test_name}.cpp)
+    target_link_libraries(${test_name} net_multiplayer Threads::Threads)
+    add_test(NAME ${test_name} COMMAND ${test_name})
+endforeach()
 
 install(TARGETS server_main client_main RUNTIME DESTINATION bin)
 install(TARGETS net_multiplayer STATIC ARCHIVE DESTINATION lib)

@@ -3,6 +3,9 @@
 #include <iostream>
 #include <thread>
 #include <chrono>
+#include <netinet/in.h>
+#include <sys/socket.h>
+#include <unistd.h>
 
 using namespace net_mp;
 
@@ -43,7 +46,7 @@ void test_reliable_connection_loopback() {
     // Get the actual port
     sockaddr_in addr;
     socklen_t len = sizeof(addr);
-    getsockname(server_transport->socket_fd_, (sockaddr*)&addr, &len);
+    getsockname(server_transport->socket_fd(), (sockaddr*)&addr, &len);
     u16 port = ntohs(addr.sin_port);
     
     // Create client transport

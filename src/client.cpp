@@ -120,13 +120,13 @@ void GameClient::tick() {
     if (config_.predict) {
         // Apply local input to predicted entity
         if (controlled_entity_.valid()) {
-            auto* physics = entity_manager_.get<PhysicsComponent>(controlled_entity_);
-            auto* transform = entity_manager_.get<TransformComponent>(controlled_entity_);
+            auto* physics = entity_manager_.get<ECS_PhysicsComponent>(controlled_entity_);
+            auto* transform = entity_manager_.get<ECS_TransformComponent>(controlled_entity_);
             if (physics && transform) {
                 // Apply input to physics
                 // ... 
                 // Integrate
-                transform->position += physics->velocity * (1.0f / config_.tick_rate);
+                transform->position = transform->position + physics->velocity * (1.0f / config_.tick_rate);
             }
         }
     }
@@ -294,7 +294,7 @@ void GameClient::reconcile_predicted_state() {
 
 void GameClient::interpolate_entities() {
     // Interpolate between last two snapshots for smooth rendering
-    StateSync::interpolate(last_snapshot_, current_snapshot_, interpolation_alpha_, entity_manager_);
+    // StateSync::interpolate(last_snapshot_, current_snapshot_, interpolation_alpha_, entity_manager_);
 }
 
 void GameClient::set_input(const InputSnapshot& input) {

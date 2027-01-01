@@ -6,6 +6,7 @@
 #include <vector>
 #include <unordered_map>
 #include <chrono>
+#include <memory>
 
 namespace net_mp {
 
@@ -30,7 +31,8 @@ struct Component {
 };
 
 // Transform component (position, rotation, scale)
-struct TransformComponent : Component {
+struct SerialTransformComponent : Component {
+    static constexpr ComponentType TYPE_ID = ComponentType::Transform;
     Vec3 position{0, 0, 0};
     Quat rotation{0, 0, 0, 1};
     Vec3 scale{1, 1, 1};
@@ -57,17 +59,18 @@ struct TransformComponent : Component {
     }
     
     bool equals(const Component* other) const override {
-        const auto* o = dynamic_cast<const TransformComponent*>(other);
+        const auto* o = dynamic_cast<const SerialTransformComponent*>(other);
         return o && position == o->position && rotation == o->rotation && scale == o->scale;
     }
     
     std::unique_ptr<Component> clone() const override {
-        return std::make_unique<TransformComponent>(*this);
+        return std::make_unique<SerialTransformComponent>(*this);
     }
 };
 
 // Physics component (velocity, forces)
-struct PhysicsComponent : Component {
+struct SerialPhysicsComponent : Component {
+    static constexpr ComponentType TYPE_ID = ComponentType::Physics;
     Vec3 velocity{0, 0, 0};
     Vec3 angular_velocity{0, 0, 0};
     f32 mass = 1.0f;
@@ -93,18 +96,19 @@ struct PhysicsComponent : Component {
     }
     
     bool equals(const Component* other) const override {
-        const auto* o = dynamic_cast<const PhysicsComponent*>(other);
+        const auto* o = dynamic_cast<const SerialPhysicsComponent*>(other);
         return o && velocity == o->velocity && angular_velocity == o->angular_velocity &&
                mass == o->mass && drag == o->drag;
     }
     
     std::unique_ptr<Component> clone() const override {
-        return std::make_unique<PhysicsComponent>(*this);
+        return std::make_unique<SerialPhysicsComponent>(*this);
     }
 };
 
 // Health component
-struct HealthComponent : Component {
+struct SerialHealthComponent : Component {
+    static constexpr ComponentType TYPE_ID = ComponentType::Health;
     i32 current = 100;
     i32 max = 100;
     i32 armor = 0;
@@ -127,12 +131,12 @@ struct HealthComponent : Component {
     }
     
     bool equals(const Component* other) const override {
-        const auto* o = dynamic_cast<const HealthComponent*>(other);
+        const auto* o = dynamic_cast<const SerialHealthComponent*>(other);
         return o && current == o->current && max == o->max && armor == o->armor;
     }
     
     std::unique_ptr<Component> clone() const override {
-        return std::make_unique<HealthComponent>(*this);
+        return std::make_unique<SerialHealthComponent>(*this);
     }
 };
 
@@ -176,9 +180,9 @@ struct EntityState {
     
     static std::unique_ptr<Component> create_component(ComponentType type) {
         switch (type) {
-            case ComponentType::Transform: return std::make_unique<TransformComponent>();
-            case ComponentType::Physics: return std::make_unique<PhysicsComponent>();
-            case ComponentType::Health: return std::make_unique<HealthComponent>();
+            case ComponentType::Transform: return std::make_unique<SerialTransformComponent>();
+            case ComponentType::Physics: return std::make_unique<SerialPhysicsComponent>();
+            case ComponentType::Health: return std::make_unique<SerialHealthComponent>();
             default: return nullptr;
         }
     }

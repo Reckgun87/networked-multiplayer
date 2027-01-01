@@ -1,4 +1,5 @@
 #include "net_mp/serialization.hpp"
+#include "net_mp/connection.hpp"
 #include <cassert>
 #include <iostream>
 #include <string>
@@ -17,7 +18,7 @@ void test_byte_buffer_basic() {
     
     assert(buf.size() == 1 + 2 + 4 + 8);
     
-    buf.read_pos_ = 0;
+    buf.set_read_position(0);
     u8 v8; u16 v16; u32 v32; u64 v64;
     assert(buf.read_u8(v8) && v8 == 0xFF);
     assert(buf.read_u16(v16) && v16 == 0x1234);
@@ -34,7 +35,7 @@ void test_byte_buffer_float() {
     buf.write_f32(3.14159f);
     buf.write_f64(2.718281828459045);
     
-    buf.read_pos_ = 0;
+    buf.set_read_position(0);
     f32 f32v; f64 f64v;
     assert(buf.read_f32(f32v));
     assert(buf.read_f64(f64v));
@@ -53,7 +54,7 @@ void test_byte_buffer_string() {
     buf.write_string("");
     buf.write_string("Unicode: 你好世界");
     
-    buf.read_pos_ = 0;
+    buf.set_read_position(0);
     std::string s1, s2, s3;
     assert(buf.read_string(s1) && s1 == "Hello, World!");
     assert(buf.read_string(s2) && s2 == "");
@@ -69,7 +70,7 @@ void test_byte_buffer_vector() {
     std::vector<u32> data = {1, 2, 3, 4, 5, 100, 200, 300};
     write_vector(buf, data);
     
-    buf.read_pos_ = 0;
+    buf.set_read_position(0);
     std::vector<u32> out;
     assert(read_vector(buf, out));
     assert(out == data);
@@ -78,7 +79,7 @@ void test_byte_buffer_vector() {
     buf.clear();
     std::vector<u32> empty;
     write_vector(buf, empty);
-    buf.read_pos_ = 0;
+    buf.set_read_position(0);
     std::vector<u32> out2;
     assert(read_vector(buf, out2));
     assert(out2.empty());
@@ -101,7 +102,7 @@ void test_message_header() {
     hdr.serialize(buf);
     assert(buf.size() == MessageHeader::SIZE);
     
-    buf.read_pos_ = 0;
+    buf.set_read_position(0);
     MessageHeader hdr2;
     assert(MessageHeader::deserialize(buf, hdr2));
     assert(hdr2.magic == hdr.magic);
@@ -126,7 +127,7 @@ void test_message_serialize() {
     msg.serialize(buf);
     
     Message out;
-    buf.read_pos_ = 0;
+    buf.set_read_position(0);
     assert(Message::deserialize(buf, out));
     
     assert(out.header.type == MsgType::PlayerInput);

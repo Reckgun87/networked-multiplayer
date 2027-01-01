@@ -12,8 +12,27 @@
 #include <queue>
 #include <condition_variable>
 #include <chrono>
+#include <unordered_map>
+#include <netinet/in.h>
+#include <sys/socket.h>
 
 namespace net_mp {
+
+// Game event for server-side logic
+struct GameEvent {
+    enum Type {
+        PlayerJoin,
+        PlayerLeave,
+        PlayerSpawn,
+        PlayerDeath,
+        ScoreChange,
+        ChatMessage,
+        Custom
+    } type;
+    u32 player_id = 0;
+    u32 entity_id = 0;
+    ByteBuffer data;
+};
 
 // Message types
 enum class MsgType : u8 {
@@ -54,7 +73,7 @@ struct alignas(4) MessageHeader {
     u32 ack_sequence;
     u32 payload_size;
     
-    static constexpr size_t SIZE = 16;
+    static constexpr size_t SIZE = 4 + 2 + 1 + 1 + 4 + 4 + 4; // 20 bytes
     
     void serialize(ByteBuffer& buf) const {
         buf.write_u32(magic);
@@ -99,8 +118,10 @@ struct Message {
     }
     
     void serialize(ByteBuffer& buf) const {
-        header.payload_size = static_cast<u32>(payload.size());
-        header.serialize(buf);
+        // Create a copy of header with updated payload size
+        MessageHeader h = header;
+        h.payload_size = static_cast<u32>(payload.size());
+        h.serialize(buf);
         buf.write_bytes(payload.data());
     }
     
@@ -110,7 +131,7 @@ struct Message {
         
         out.payload = ByteBuffer(out.header.payload_size);
         out.payload.write_bytes(buf.data().subspan(buf.read_position(), out.header.payload_size));
-        buf.read_pos_ += out.header.payload_size;
+        buf.set_read_position(buf.read_position() + out.header.payload_size);
         return true;
     }
 };
@@ -158,7 +179,7 @@ public:
     virtual void stop() = 0;
     virtual bool send(const u8* data, size_t len) = 0;
     virtual size_t receive(u8* buffer, size_t max_len) = 0;
-    virtual bool is_connected() const = 0;
+    virtual bool is_connected() const noexcept = 0;
     virtual std::string remote_address() const = 0;
 };
 
@@ -175,11 +196,12 @@ public:
     void stop() override;
     bool send(const u8* data, size_t len) override;
     size_t receive(u8* buffer, size_t max_len) override;
-    bool is_connected() const override;
+    bool is_connected() const noexcept override;
     std::string remote_address() const override;
     
     bool bind(u16 port);
     bool connect(const std::string& host, u16 port);
+    int socket_fd() const noexcept { return socket_fd_; }
 
 private:
     ConnectionConfig config_;
@@ -264,6 +286,7 @@ private:
     StatsCallback stats_callback_;
     
     // Config
+    ConnectionConfig config_;
     std::chrono::milliseconds rto_{200}; // Retransmission timeout
     std::chrono::milliseconds max_rto_{5000};
     int max_retries_ = 5;

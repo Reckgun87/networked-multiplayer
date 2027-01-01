@@ -24,20 +24,35 @@ using f64 = double;
 
 // Endianness handling (network byte order = big-endian)
 constexpr bool is_little_endian() noexcept {
-    static const uint16_t test = 0x0001;
+    const uint16_t test = 0x0001;
     return *reinterpret_cast<const uint8_t*>(&test) == 1;
 }
 
+// Manual byte swap for C++20 compatibility
+inline u16 bswap16(u16 x) noexcept {
+    return static_cast<u16>((x >> 8) | (x << 8));
+}
+inline u32 bswap32(u32 x) noexcept {
+    return ((x >> 24) & 0xFF) | ((x >> 8) & 0xFF00) |
+           ((x << 8) & 0xFF0000) | ((x << 24) & 0xFF000000);
+}
+inline u64 bswap64(u64 x) noexcept {
+    return ((x >> 56) & 0xFF) | ((x >> 40) & 0xFF00) |
+           ((x >> 24) & 0xFF0000) | ((x >> 8) & 0xFF000000) |
+           ((x << 8) & 0xFF00000000) | ((x << 24) & 0xFF0000000000) |
+           ((x << 40) & 0xFF000000000000) | ((x << 56) & 0xFF00000000000000);
+}
+
 inline u16 hton16(u16 x) noexcept {
-    return is_little_endian() ? std::byteswap(x) : x;
+    return is_little_endian() ? bswap16(x) : x;
 }
 
 inline u32 hton32(u32 x) noexcept {
-    return is_little_endian() ? std::byteswap(x) : x;
+    return is_little_endian() ? bswap32(x) : x;
 }
 
 inline u64 hton64(u64 x) noexcept {
-    return is_little_endian() ? std::byteswap(x) : x;
+    return is_little_endian() ? bswap64(x) : x;
 }
 
 inline u16 ntoh16(u16 x) noexcept { return hton16(x); }
@@ -79,6 +94,7 @@ class ByteBuffer {
 public:
     ByteBuffer() = default;
     explicit ByteBuffer(size_t capacity) { data_.reserve(capacity); }
+    explicit ByteBuffer(std::span<const u8> bytes) { write_bytes(bytes); }
     
     ByteBuffer(const ByteBuffer&) = default;
     ByteBuffer& operator=(const ByteBuffer&) = default;
@@ -192,6 +208,7 @@ public:
     std::span<u8> data() noexcept { return data_; }
     size_t size() const noexcept { return data_.size(); }
     size_t read_position() const noexcept { return read_pos_; }
+    void set_read_position(size_t pos) noexcept { read_pos_ = pos; }
     size_t remaining() const noexcept { return data_.size() - read_pos_; }
     bool empty() const noexcept { return data_.empty(); }
     
@@ -200,6 +217,7 @@ public:
     
     // For sending
     const u8* cdata() const noexcept { return data_.data(); }
+    u8* cdata() noexcept { return data_.data(); }
 };
 
 // Type traits for serializable types
