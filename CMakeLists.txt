@@ -54,11 +54,14 @@ add_executable(client_main
 
 target_link_libraries(client_main net_multiplayer)
 
-add_executable(net_benchmark
-    bench/net_benchmark.cpp
-)
+option(BUILD_BENCHMARK "Build benchmark executable" OFF)
 
-target_link_libraries(net_benchmark net_multiplayer benchmark::benchmark_main Threads::Threads)
+if(BUILD_BENCHMARK)
+    add_executable(net_benchmark
+        bench/net_benchmark.cpp
+    )
+    target_link_libraries(net_benchmark net_multiplayer benchmark::benchmark_main Threads::Threads)
+endif()
 
 enable_testing()
 
