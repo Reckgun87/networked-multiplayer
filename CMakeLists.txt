@@ -68,8 +68,12 @@ foreach(test_name serialization_test connection_test state_sync_test)
     add_test(NAME ${test_name} COMMAND ${test_name})
 endforeach()
 
-set(CMAKE_INSTALL_PREFIX "/usr/local" CACHE PATH "Install path" FORCE)
+option(BUILD_INSTALL "Build install targets" OFF)
 
-install(TARGETS server_main client_main RUNTIME DESTINATION bin)
-install(TARGETS net_multiplayer STATIC ARCHIVE DESTINATION lib)
-install(DIRECTORY include/ DESTINATION include)
+if(BUILD_INSTALL)
+    set(CMAKE_INSTALL_PREFIX "/usr/local" CACHE PATH "Install path" FORCE)
+    
+    install(TARGETS server_main client_main RUNTIME DESTINATION bin)
+    install(TARGETS net_multiplayer STATIC ARCHIVE DESTINATION lib)
+    install(DIRECTORY include/ DESTINATION include)
+endif()
