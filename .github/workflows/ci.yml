@@ -16,10 +16,15 @@ jobs:
     steps:
     - uses: actions/checkout@v4
     
-    - name: Install dependencies
+    - name: Install CMake
+      uses: jwlawson/actions-setup-cmake@v2
+      with:
+        cmake-version: '3.25'
+    
+    - name: Install build dependencies
       run: |
         sudo apt-get update
-        sudo apt-get install -y cmake libbenchmark-dev
+        sudo apt-get install -y libbenchmark-dev
     
     - name: Configure CMake
       run: cmake -B build -DCMAKE_BUILD_TYPE=${{ env.BUILD_TYPE }}
@@ -46,10 +51,15 @@ jobs:
     steps:
     - uses: actions/checkout@v4
     
-    - name: Install dependencies
+    - name: Install CMake
+      uses: jwlawson/actions-setup-cmake@v2
+      with:
+        cmake-version: '3.25'
+    
+    - name: Install build dependencies
       run: |
         sudo apt-get update
-        sudo apt-get install -y cmake libbenchmark-dev
+        sudo apt-get install -y libbenchmark-dev
     
     - name: Configure CMake with ASan/UBSan
       run: cmake -B build-san -DCMAKE_BUILD_TYPE=Debug -DNET_MP_SANITIZE=ON
@@ -65,8 +75,15 @@ jobs:
     continue-on-error: true
     steps:
     - uses: actions/checkout@v4
+    
+    - name: Install CMake
+      uses: jwlawson/actions-setup-cmake@v2
+      with:
+        cmake-version: '3.25'
+    
     - name: Install clang-tidy
-      run: sudo apt-get update && sudo apt-get install -y cmake clang-tidy libbenchmark-dev
+      run: sudo apt-get update && sudo apt-get install -y clang-tidy libbenchmark-dev
+    
     - name: Run clang-tidy
       run: |
         cmake -B build -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_CLANG_TIDY=clang-tidy
